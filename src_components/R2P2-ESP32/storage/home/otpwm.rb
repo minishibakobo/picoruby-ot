@@ -22,10 +22,6 @@ module Speaker
     puts "Mute: #{@muted}" if DEBUG
   end
 
-  def muted?
-    @muted
-  end
-
   protected
 
   def set_frequency(f)
@@ -34,25 +30,6 @@ module Speaker
 
   def set_duty(d)
     # サブクラスで実装
-  end
-end
-
-class DPWM
-  include Speaker
-
-  def initialize(pin, param = {})
-    initialize_speaker(muted: param[:muted] == false ? false : true)
-    puts "new #{pin}, #{param.to_s}"
-  end
-
-  protected
-
-  def set_frequency(f)
-    puts "frequency #{f}" if @mute
-  end
-
-  def set_duty(d)
-    puts "duty #{d}" if @mute
   end
 end
 
@@ -61,7 +38,7 @@ class SimplePWM
 
   def initialize(pin, param = {})
     initialize_speaker(muted: param[:muted] == false ? false : true)
-    @pwm = PWM.new(pin, param)
+    @pwm = PWM.new(pin, **param)
   end
 
   protected
@@ -102,7 +79,7 @@ class NoisyPWM
 
   def initialize(pin, param = {})
     initialize_speaker(muted: param[:muted] == false ? false : true)
-    @pwm = PWM.new(pin, param)
+    @pwm = PWM.new(pin, **param)
     @random = SimpleRandom.new
     @base_freq = param[:frequency] || 100
     @base_duty = param[:duty] || 1
@@ -148,7 +125,6 @@ class NoiseInstrument
   FREQ_MAX = 1000           # 最高周波数(Hz)。
 
   BASE_DUTY = 40           # 基準duty比(%)
-  DUTY_MIN = 25            # 最小duty比(%)
   DUTY_MAX = 60            # 最大duty比(%)
 
   DUTY_SMOOTH_FACTOR = 1                # duty変化の滑らかさ（即座反応）

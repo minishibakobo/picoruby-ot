@@ -1,247 +1,100 @@
-# picoruby-ot: ATOM Matrix Instrument Project
+# picoruby-ot
 
-A PicoRuby (R2P2-ESP32) application for **M5 ATOM Matrix (ESP32-PICO-D4)** featuring two interactive musical instruments: automatic MIDI drum machine and distance sensor synthesizer.
+Musical instruments for the **M5 ATOM Matrix (ESP32-PICO-D4)**, written in PicoRuby on [R2P2-ESP32](https://github.com/picoruby/R2P2-ESP32).
 
-## Overview
+| App | What it does |
+|---|---|
+| `otma.rb` | Plays a drum pattern on a MIDI sound module and shows it on an LED strip |
+| `otpwm.rb` | Turns the distance to your hand into the pitch of a PWM speaker |
+| `otv.rb` | The same instrument, but sends the pitch to Chrome over USB serial instead of playing it |
 
-**picoruby-ot** provides two complementary instruments running on ATOM Matrix:
+The apps are in `src_components/R2P2-ESP32/storage/home/`.
 
-### otma.rb - Auto Drum Machine
-- **Automatic rhythm playback** via MIDI sound synthesis
-- **16-step drum patterns** with kick, snare, hi-hats, toms, claps
-- **Real-time MIDI output** (31250 bps) to external sound module
-- **Synchronized LED visualization** reflecting drum group history
-- **Button control** for crash cymbal triggering
+## Wiring
 
-### otpwm.rb - Distance Sensor Instrument
-- **Distance-to-frequency mapping** (20mm-300mm → 200Hz-1000Hz)
-- **Accelerometer-driven sound modulation** (duty cycle and vibrato)
-- **VL53L0X ToF sensor** for responsive pitch control
-- **WS2812 LED strip** with dynamic color response to sound
-- **Ambient visualization** with smooth wave-like LED patterns
+| Part | `otma.rb` | `otpwm.rb` | `otv.rb` |
+|---|---|---|---|
+| Button (built in) | GPIO39 | GPIO39 | GPIO39 |
+| WS2812 LED strip | GPIO33, 60 LEDs | GPIO26, 29 LEDs | GPIO26, 29 LEDs |
+| MIDI unit (SAM2695 or compatible) | TX GPIO22, RX GPIO19 | | |
+| VL53L0X (Unit ToF) and MPU6886 (built in) | | SDA GPIO25, SCL GPIO21 | SDA GPIO25, SCL GPIO21 |
+| PWM speaker | | GPIO33 | |
 
-### otv.rb - Distance Sensor UART Visualizer
-- Distance-to-frequency mapping (20mm-300mm -> 200Hz-1000Hz, same as otpwm.rb)
-- UART output instead of PWM: sends <F:NNNNN,D:NNN> frames to Chrome via USB Serial
-- WS2812 LED strip visualization (same as otpwm.rb)
-- Use with ruby_sound_visualizer for Chrome Web Audio API PWM tone playback
-- Button toggles mute (UART send on/off)
-
-## Hardware
-
-**Device**: M5 ATOM Matrix (ESP32-PICO-D4)
-
-**Configuration**:
-```
-┌─────────────────────┐
-│  ATOM Matrix        │
-├─────────────────────┤
-│ GPIO39 (built-in)   │ ──→ Button (both apps)
-│ GPIO21/25 (J3)      │ ──→ I2C bus (otpwm)
-│ GPIO22/19 (PortD)   │ ──→ MIDI UART (otma)
-│ GPIO33 (J4)         │ ──→ PWM Speaker (otpwm)
-│ GPIO26/22           │ ──→ WS2812 LED control
-└─────────────────────┘
-```
-
-**External Sensors** (otpwm.rb):
-- VL53L0X (Unit ToF) - Distance measurement
-- MPU6886 (internal) - Accelerometer/gyro
-
-**External Components** (otma.rb):
-- MIDI Unit (SAM2695 or compatible) - Sound module
-
-## File Structure
-
-```
-picoruby-ot/
-├── src_components/R2P2-ESP32/
-│   ├── storage/home/
-│   │   ├── otma.rb              # Auto drum machine
-│   │   ├── otpwm.rb             # Distance sensor instrument
-│   │   └── otv.rb               # Distance sensor UART visualizer (for Chrome audio)
-│   └── components/picoruby-esp32/
-│       └── picoruby/build_config/
-│           └── xtensa-esp.rb     # Xtensa (ESP32) build config
-├── Rakefile                      # Build automation
-├── CLAUDE.md                     # Project development guidelines
-├── README.md                     # This file
-└── .gitignore                    # Git exclusions
-```
-
-## Quick Start
-
-**Prerequisites**:
-- ESP-IDF installed at `$HOME/esp/esp-idf/`
-- Homebrew with OpenSSL (macOS)
-- M5 ATOM Matrix device
-
-**Setup**:
-```bash
-# Step 1: Initialize project and build environment
-rake init
-
-# Step 2: Build otma (auto drum)
-rake build APP=otma
-
-# Step 3: Flash to ATOM Matrix
-rake flash
-
-# Step 4: Monitor serial output
-rake monitor
-```
-
-**For otpwm** instead:
-```bash
-rake build APP=otpwm
-rake flash
-```
-
-## Usage
-
-### otma.rb (Auto Drum Machine)
-
-1. Flash `otma.rb` to ATOM Matrix
-2. Connect MIDI Unit to PortD/J5 (GPIO22=TX, GPIO19=RX)
-3. Connect MIDI cable from Unit to sound module
-4. Power on - automatic drum pattern playback begins
-5. Press button to trigger crash cymbal
-6. Watch LEDs respond to rhythm pattern
-
-**MIDI Configuration**:
-- Baud: 31250 (standard MIDI)
-- Channel: 10 (drums)
-- Notes: KICK=36, SNARE=38, HI_HAT=42/46, TOMS=41/47/50, CLAP=39, CRASH=49
-
-### otpwm.rb (Distance Sensor Instrument)
-
-1. Flash `otpwm.rb` to ATOM Matrix
-2. Connect sensors via J3 (I2C: GPIO25=SDA, GPIO21=SCL)
-   - VL53L0X ToF sensor (Unit ToF)
-   - MPU6886 accelerometer (internal)
-3. Connect PWM speaker to J4 (GPIO33)
-4. Connect WS2812 LED strip (30 LEDs)
-5. Power on - move hand near sensor
-6. Distance changes pitch; tilt device for sound modulation
-7. Press button to mute/unmute
-
-### otv.rb (UART Visualizer for Chrome)
-
-1. Flash `otv.rb` to ATOM Matrix
-2. Connect sensors via J3 (I2C: GPIO25=SDA, GPIO21=SCL) — same as otpwm.rb
-3. Connect USB to Mac running Chrome
-4. Open ruby_sound_visualizer, connect Web Serial
-5. Move hand near ToF sensor — Chrome plays PWM tone via Web Audio API
-6. Press button to mute/unmute UART frequency output
-
-**Sensor Ranges**:
-- Distance: 20mm (low tone) to 300mm (high tone)
-- Frequency: 200Hz to 1000Hz
-- Duty: 25% to 60%
-- LED count: 30 pixels with wave animation
-
-## LED Visualization
+## Playing
 
 ### otma.rb
-- **Idle**: Dim gray
-- **On Beat**: Full brightness color based on drum group
-- **Color Mapping**:
-  - Group 1 (KICK): Red (0°)
-  - Group 2 (SNARE): Cyan (128°)
-  - Group 3 (CLAP): Magenta (192°)
-  - Group 4 (TOM): Yellow (64°)
+
+- Repeats a pattern of 16 steps on MIDI channel 10 at 31250 bps
+- The button flashes the LEDs and plays a fill-in of 8 steps
+- Drum notes received by MIDI are sent on to the sound module and change the LED colors
+- A crash cymbal (note 49) flashes the LEDs
+- The tempo is `DRUM_INTERVAL`, counted in turns of the main loop. The loop does not sleep, so the tempo also depends on the speed of the VM
 
 ### otpwm.rb
-- **Distance bands**: Different hues per distance range
-- **Frequency response**: Color hue follows pitch
-- **Duty modulation**: Brightness reflects volume
-- **Wave animation**: Flowing LED pattern
 
-## Development
+- 20 mm to 300 mm becomes 200 Hz to 1000 Hz, on a logarithmic scale. A distance outside the range keeps the last sound
+- The speaker starts muted. The button turns the sound on and off
+- The LED colors follow the distance
+- `NOISE_MODE = true` plays noise instead of a tone. `DEBUG = true` prints the distance and the frequency to the serial console
+- The accelerometer is initialized, but its values are not used
 
-**Edit applications**:
+### otv.rb
+
+- Sends `<F:frequency,D:duty>` lines at 115200 bps on UART0, the USB serial port
+- Open ruby_sound_visualizer in Chrome and connect it with Web Serial to hear the tone
+- It starts muted. The button switches the duty between 0 and 40
+
+## Build and flash
+
+You need:
+
+- [ESP-IDF](https://github.com/espressif/esp-idf/tree/v5.5.4) v5.5, in `~/esp/esp-idf` or where `IDF_PATH` points
+- The CRuby in `.ruby-version`, with Bundler
+- git and a C compiler
+
 ```bash
-# Modify the application
-vim src_components/R2P2-ESP32/storage/home/otma.rb
-vim src_components/R2P2-ESP32/storage/home/otpwm.rb
-
-# Build and flash
-rake build APP=otma && rake flash
+rake init APP=otma    # get R2P2-ESP32 and build. Once
+rake flash
+rake monitor          # Ctrl-] quits
 ```
 
-**Common Tasks**:
+`APP` names the app that starts when the board starts. Without it the board starts the R2P2 shell. After an edit, or to change the app:
+
 ```bash
-rake -T            # List all available rake tasks
-rake check_env     # Verify ESP-IDF environment
-rake monitor       # Show device serial output (Ctrl+C to exit)
-rake cleanbuild    # Full rebuild (slow but thorough)
+rake build APP=otpwm && rake flash
 ```
 
-## Architecture
+`rake -T` lists the tasks. Every task also runs with [picorake](https://github.com/minishibakobo/picorake), which is rake on PicoRuby.
 
-```
-picoruby-ot (PicoRuby/mruby applications)
-├── otma.rb
-│   ├── DrumMachine: MIDI pattern playback, LED group tracking
-│   ├── RhythmLEDVisualizer: Pattern-synchronized LED colors
-│   └── UART MIDI (GPIO22/19 @ 31250 bps)
-│
-├── otpwm.rb
-│   ├── NoiseInstrument: Distance/accel → frequency/duty mapping
-│   ├── AmbientLEDVisualizer: Sound-responsive LED patterns
-│   ├── VL53L0X (ToF distance)
-│   ├── MPU6886 (accelerometer)
-│   ├── PWM Speaker (GPIO33)
-│   └── WS2812 LED Strip (30 pixels)
-│
-└── otv.rb
-    ├── NoiseInstrument: Distance -> frequency/duty mapping (reused from otpwm.rb)
-    ├── AmbientLEDVisualizer: LED visualization (reused from otpwm.rb)
-    ├── UARTSender: UART <F:NNN,D:NNN> frame output (replaces PWM)
-    └── WS2812 LED Strip (GPIO26)
-```
+| Variable | Meaning |
+|---|---|
+| `PORT` | The serial port. Without it, the connected board is found |
+| `FLASH_BAUD` | The speed of `rake flash`. 115200 when not set |
 
-## Performance
+`rake init` puts R2P2-ESP32 in `components/`, which is not in git. It copies the gems of `src_components/R2P2-ESP32/mrbgems`, adds `build_config/app_gems.rb` to the build config of R2P2-ESP32, and compiles the apps to `.mrb`. The apps run on the mruby/c VM.
 
-- **Latency**: <10ms (IRQ-based)
-- **Memory**: ~200KB used (ESP32: 400KB available)
-- **MIDI Update**: Every 2-12ms (configurable)
-- **LED Update**: Every 1-4ms
+## Tests
 
-## Troubleshooting
+`rake test` needs no board and no ESP-IDF. It needs [`pico`](https://github.com/minishibakobo/picoruby-selfhost) and the PicoRuby in `pico.yml`. It compiles every app with the `mrbc` of that PicoRuby, then runs each app with stand-ins for the parts (`test/parts`) and checks what goes to MIDI, the speaker, the serial port and the LEDs.
 
-**Serial connection fails**:
 ```bash
-# Identify device port
-ls /dev/cu.usbserial*
-
-# Set explicit port
-ESPPORT=/dev/cu.usbserial-XXXXXX rake monitor
+rake test
+bundle install && rake lint    # RuboCop on the code that CRuby runs
 ```
 
-**MIDI not working**:
-1. Verify GPIO22 (TX) and GPIO19 (RX) connections
-2. Confirm MIDI Unit baudrate: 31250
-3. Test with external MIDI monitor on host computer
+The tests run on the mruby VM of the host. Timing, sound, light and the firmware build itself have to be checked with the board. The firmware build with the versions below and the apps on it are not yet verified on a board.
 
-**Distance sensor not responding**:
-1. Check I2C connections (GPIO25=SDA, GPIO21=SCL)
-2. Verify I2C address: 0x29 (VL53L0X default)
-3. Enable DEBUG mode in otpwm.rb to see sensor values
+## Versions
 
-**Sound not coming through PWM speaker**:
-1. Check GPIO33 connection
-2. Verify duty cycle values in otpwm.rb (25-60%)
-3. Confirm speaker impedance (Grove compatible)
+| What | Where |
+|---|---|
+| R2P2-ESP32, and with it the PicoRuby of the firmware | `R2P2_COMMIT` in `Rakefile` |
+| picoruby-mpu6886, picoruby-vl53l0x | `build_config/app_gems.rb` |
+| The PicoRuby and the tools of the tests | `pico.yml`, `pico.lock` |
+| esp_flash, RuboCop | `Gemfile.lock` |
 
-## References
-
-- [M5 ATOM Matrix Documentation](https://docs.m5stack.com/en/core/atom_matrix)
-- [PicoRuby Docs](https://picoruby.org/)
-- [R2P2-ESP32 Repository](https://github.com/picoruby/R2P2-ESP32)
-- [MIDI Specification](https://en.wikipedia.org/wiki/MIDI)
-- [VL53L0X Distance Sensor](https://www.st.com/en/imaging-and-motion/vl53l0x.html)
+The PicoRuby in `pico.lock` has to be the one R2P2-ESP32 uses; `rake init` stops when they differ. After changing `R2P2_COMMIT`, run `rake update`, which deletes `components/R2P2-ESP32` and builds again. After changing `build_config/app_gems.rb`, `rake cleanbuild` is enough.
 
 ## License
 
-Educational examples for PicoRuby development on ESP32.
+MIT (see `LICENSE`). `src_components/R2P2-ESP32/mrbgems/picoruby-ws2812` is by Miyuki Koshiba, also MIT.
