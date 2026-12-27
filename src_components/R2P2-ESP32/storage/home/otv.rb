@@ -28,10 +28,6 @@ module Speaker
     set_duty(@muted ? 0 : @target_duty)
   end
 
-  def muted?
-    @muted
-  end
-
   protected
 
   def set_frequency(f)
@@ -40,25 +36,6 @@ module Speaker
 
   def set_duty(d)
     # サブクラスで実装
-  end
-end
-
-class SimpleRandom
-  # 線形合同法（LCG）による擬似乱数生成
-  # next = (a * seed + c) % m
-  # パラメータ: a=1103515245, c=12345, m=2^31
-
-  def initialize(seed = 12345)
-    @seed = seed
-  end
-
-  def next_int
-    @seed = (@seed * 1103515245 + 12345) & 0x7FFFFFFF
-    @seed
-  end
-
-  def rand(max)
-    (self.next_int % max)
   end
 end
 
@@ -86,7 +63,6 @@ class UARTSender
 end
 
 class NoiseInstrument
-  SPEAKER_PIN = 33
   I2C_SDA_PIN = 25
   I2C_SCL_PIN = 21
 
@@ -96,7 +72,6 @@ class NoiseInstrument
   FREQ_MAX = 1000           # 最高周波数(Hz)。
 
   BASE_DUTY = 40           # 基準duty比(%)
-  DUTY_MIN = 25            # 最小duty比(%)
   DUTY_MAX = 60            # 最大duty比(%)
 
   DUTY_SMOOTH_FACTOR = 1                # duty変化の滑らかさ（即座反応）

@@ -123,10 +123,6 @@ class DrumMachine
     @external_group_history
   end
 
-  def crash
-    @uart.write((0x99).chr + CRASH.chr + (0x7F).chr)
-  end
-
   def has_crash?
     @has_crash
   end
